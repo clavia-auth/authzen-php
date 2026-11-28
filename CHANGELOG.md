@@ -5,6 +5,8 @@ All notable changes to this package are recorded here. It follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - An AuthZEN 1.0 client on PSR-18 (`HttpAuthZenClient`) for any decision point: access evaluation,
@@ -20,3 +22,6 @@ All notable changes to this package are recorded here. It follows
   through only `true`, and answers `403` on a denial and `503` when no decision can be had.
 - Tests against the AuthZEN working group's recorded Todo interoperability scenario, against Clavia,
   and against a live interoperability decision point.
+
+[Unreleased]: https://github.com/clavia-auth/authzen-php/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/clavia-auth/authzen-php/releases/tag/v0.1.0
