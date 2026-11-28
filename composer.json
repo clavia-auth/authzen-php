@@ -1,0 +1,78 @@
+{
+    "name": "clavia/authzen",
+    "description": "An OpenID AuthZEN 1.0 client on PSR-18 and a PSR-15 middleware that enforces its decisions",
+    "type": "library",
+    "license": "BSD-3-Clause",
+    "keywords": [
+        "authzen",
+        "authorization",
+        "policy-enforcement-point",
+        "pep",
+        "pdp",
+        "psr-15",
+        "psr-18",
+        "middleware",
+        "openfga",
+        "clavia"
+    ],
+    "authors": [
+        {
+            "name": "Julien Guittard",
+            "email": "julien.guittard@me.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/clavia-auth/authzen-php/issues",
+        "source": "https://github.com/clavia-auth/authzen-php"
+    },
+    "require": {
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
+        "fig/http-message-util": "^1.1",
+        "psr/clock": "^1.0",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.1",
+        "psr/http-message": "^1.1 || ^2.0",
+        "psr/http-server-handler": "^1.0",
+        "psr/http-server-middleware": "^1.0",
+        "psr/log": "^2.0 || ^3.0",
+        "psr/simple-cache": "^2.0 || ^3.0"
+    },
+    "require-dev": {
+        "guzzlehttp/guzzle": "^7.9",
+        "nyholm/psr7": "^1.8.2",
+        "phpunit/phpunit": "^12.4",
+        "psalm/plugin-phpunit": "^0.22.2",
+        "squizlabs/php_codesniffer": "^4.0",
+        "vimeo/psalm": "^6.13"
+    },
+    "suggest": {
+        "guzzlehttp/guzzle": "A PSR-18 client, with a timeout of its own (README: Fail closed)"
+    },
+    "autoload": {
+        "psr-4": {
+            "Clavia\\AuthZen\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Clavia\\AuthZen\\Test\\": "test/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "check": [
+            "@cs-check",
+            "@static-analysis",
+            "@test"
+        ],
+        "cs-check": "phpcs",
+        "cs-fix": "phpcbf",
+        "static-analysis": "psalm --no-progress",
+        "test": "phpunit --colors=always"
+    },
+    "scripts-descriptions": {
+        "check": "Everything a change must pass: coding standard, static analysis, tests."
+    }
+}
