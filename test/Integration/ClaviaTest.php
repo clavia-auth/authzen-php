@@ -35,12 +35,24 @@ use Clavia\AuthZen\Search\SubjectSearch;
 use Clavia\AuthZen\Subject;
 use Clavia\AuthZen\Test\Support\ArrayCache;
 use Clavia\AuthZen\Test\Support\RecordingHandler;
+use Fig\Http\Message\RequestMethodInterface;
+use Fig\Http\Message\StatusCodeInterface;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\ServerRequest;
 use GuzzleHttp\RequestOptions;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
+
+use function array_map;
+use function array_push;
+use function array_values;
+use function bin2hex;
+use function getenv;
+use function is_string;
+use function random_bytes;
+use function rtrim;
+use function sprintf;
 
 /**
  * The client and the middleware against a real Clavia, its Authorization API answered by OpenFGA.
@@ -195,7 +207,7 @@ final class ClaviaTest extends TestCase
     public function testAQuestionTheModelCannotAskIsRejected(): void
     {
         $this->expectException(RequestRejected::class);
-        $this->expectExceptionCode(400);
+        $this->expectExceptionCode(StatusCodeInterface::STATUS_BAD_REQUEST);
 
         $this->client->evaluate(
             Evaluation::of(Subject::of('user', $this->user), Action::named('viewer'), Resource::of('folder', 'x')),
@@ -210,7 +222,9 @@ final class ClaviaTest extends TestCase
             $this->client,
             new ProblemResponder($this->factory, $this->factory),
             subject: TokenSubject::fromClaims(),
-            action: MethodAction::map(['GET' => 'viewer', 'PUT' => 'editor']),
+            action: MethodAction::map(
+                [RequestMethodInterface::METHOD_GET => 'viewer', RequestMethodInterface::METHOD_PUT => 'editor'],
+            ),
             resource: new AttributeResource('document'),
         );
         $handler = new RecordingHandler();
@@ -219,11 +233,17 @@ final class ClaviaTest extends TestCase
                 ->withAttribute('token_claims', ['sub' => $this->user, 'client_id' => 'spa'])
                 ->withAttribute('id', $document);
 
-        self::assertSame(200, $middleware->process($request('GET', $mine), $handler)->getStatusCode());
-        self::assertSame(403, $middleware->process($request('GET', $other), $handler)->getStatusCode());
         self::assertSame(
-            403,
-            $middleware->process($request('PUT', $mine), $handler)->getStatusCode(),
+            StatusCodeInterface::STATUS_OK,
+            $middleware->process($request(RequestMethodInterface::METHOD_GET, $mine), $handler)->getStatusCode(),
+        );
+        self::assertSame(
+            StatusCodeInterface::STATUS_FORBIDDEN,
+            $middleware->process($request(RequestMethodInterface::METHOD_GET, $other), $handler)->getStatusCode(),
+        );
+        self::assertSame(
+            StatusCodeInterface::STATUS_FORBIDDEN,
+            $middleware->process($request(RequestMethodInterface::METHOD_PUT, $mine), $handler)->getStatusCode(),
             'Not an editor.',
         );
         self::assertCount(1, $handler->handled);
@@ -257,7 +277,11 @@ final class ClaviaTest extends TestCase
             RequestOptions::HEADERS => ['Authorization' => $this->credentials->authorization()],
             RequestOptions::JSON => $body,
         ]);
-        self::assertSame(204, $response->getStatusCode(), (string) $response->getBody());
+        self::assertSame(
+            StatusCodeInterface::STATUS_NO_CONTENT,
+            $response->getStatusCode(),
+            (string) $response->getBody(),
+        );
     }
 
     /** The CA bundle to verify Clavia's certificate with (mkcert's, in development), or the system's. */

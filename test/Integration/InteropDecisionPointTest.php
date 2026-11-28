@@ -23,6 +23,11 @@ use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\RequestOptions;
 use PHPUnit\Framework\TestCase;
 
+use function array_map;
+use function getenv;
+use function is_string;
+use function sprintf;
+
 /**
  * The recorded Todo scenario (`test/Interop/fixtures`) against a live AuthZEN decision point of the
  * working group's interoperability events, as their own harness plays it: every endpoint at its

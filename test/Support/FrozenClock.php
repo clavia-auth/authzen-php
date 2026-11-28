@@ -14,6 +14,8 @@ namespace Clavia\AuthZen\Test\Support;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 
+use function sprintf;
+
 final class FrozenClock implements ClockInterface
 {
     public function __construct(private DateTimeImmutable $now = new DateTimeImmutable('2026-11-28T12:00:00Z'))

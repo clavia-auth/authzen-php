@@ -13,6 +13,10 @@ namespace Clavia\AuthZen\Internal;
 
 use Clavia\AuthZen\Exception\InvalidValue;
 
+use function array_keys;
+use function is_string;
+use function sprintf;
+
 /**
  * The checks the information model's values share.
  *

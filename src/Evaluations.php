@@ -15,6 +15,9 @@ use Clavia\AuthZen\Exception\InvalidValue;
 use Clavia\AuthZen\Internal\Values;
 use JsonSerializable;
 
+use function array_map;
+use function sprintf;
+
 /**
  * Several questions in one request (AuthZEN 1.0 §7.1): defaults for the subject, the action, the
  * resource and the context, the questions, each replacing the defaults it names, and how far to

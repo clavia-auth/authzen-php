@@ -11,12 +11,16 @@ declare(strict_types=1);
 
 namespace Clavia\AuthZen\Internal;
 
+use Fig\Http\Message\RequestMethodInterface;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use RuntimeException;
+
+use function http_build_query;
+use function strlen;
 
 /**
  * The requests this package sends, over the PSR-18 client it is given, and the bodies it reads back,
@@ -46,7 +50,8 @@ final readonly class Transport
      */
     public function get(string $url, array $headers = []): ResponseInterface
     {
-        $request = $this->requests->createRequest('GET', $url)->withHeader('Accept', 'application/json');
+        $request = $this->requests->createRequest(RequestMethodInterface::METHOD_GET, $url)
+            ->withHeader('Accept', 'application/json');
         foreach ($headers as $name => $value) {
             $request = $request->withHeader($name, $value);
         }
@@ -112,7 +117,7 @@ final readonly class Transport
      */
     private function post(string $url, string $contentType, string $body, array $headers): ResponseInterface
     {
-        $request = $this->requests->createRequest('POST', $url)
+        $request = $this->requests->createRequest(RequestMethodInterface::METHOD_POST, $url)
             ->withHeader('Accept', 'application/json')
             ->withHeader('Content-Type', $contentType)
             ->withBody($this->streams->createStream($body));

@@ -13,6 +13,9 @@ namespace Clavia\AuthZen\Exception;
 
 use RuntimeException;
 
+use function sprintf;
+use function substr;
+
 /**
  * The decision point refused the request itself (AuthZEN 1.0 §10.1.2): `400` for a question it cannot
  * ask, `401` for credentials it does not accept (after one renewal), `403` for a caller it does not

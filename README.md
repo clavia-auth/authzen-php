@@ -29,6 +29,7 @@ for the token and the metadata.
 use Clavia\AuthZen\Credentials\ClientCredentials;
 use Clavia\AuthZen\HttpAuthZenClient;
 use Clavia\AuthZen\Middleware\{AttributeResource, AuthZenMiddleware, MethodAction, ProblemResponder, TokenSubject};
+use Fig\Http\Message\RequestMethodInterface as Method;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 
@@ -44,7 +45,11 @@ $app->get('/documents/{id}', $showDocument)->add(new AuthZenMiddleware(
     $authzen,
     new ProblemResponder($psr17, $psr17),
     subject: TokenSubject::fromClaims('token_claims'),
-    action: MethodAction::map(['GET' => 'viewer', 'PUT' => 'editor', 'DELETE' => 'owner']),
+    action: MethodAction::map([
+        Method::METHOD_GET => 'viewer',
+        Method::METHOD_PUT => 'editor',
+        Method::METHOD_DELETE => 'owner',
+    ]),
     resource: new AttributeResource('document', 'id'),
 ));
 ```

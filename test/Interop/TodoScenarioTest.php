@@ -19,11 +19,18 @@ use Clavia\AuthZen\Middleware\ProblemResponder;
 use Clavia\AuthZen\Test\Support\FakeHttpClient;
 use Clavia\AuthZen\Test\Support\Recording;
 use Clavia\AuthZen\Test\Support\RecordingHandler;
+use Fig\Http\Message\RequestMethodInterface;
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+
+use function array_column;
+use function array_map;
+use function sprintf;
+use function substr;
 
 /**
  * The AuthZEN working group's Todo interoperability scenario, recorded (`fixtures/README.md`), played
@@ -67,9 +74,15 @@ final class TodoScenarioTest extends TestCase
             action: $evaluation->action,
             resource: static fn(): \Clavia\AuthZen\Resource => $evaluation->resource,
         );
-        $response = $middleware->process(new ServerRequest('GET', 'https://todo.example.com/'), new RecordingHandler());
+        $response = $middleware->process(
+            new ServerRequest(RequestMethodInterface::METHOD_GET, 'https://todo.example.com/'),
+            new RecordingHandler(),
+        );
 
-        self::assertSame($expected ? 200 : 403, $response->getStatusCode());
+        self::assertSame(
+            $expected ? StatusCodeInterface::STATUS_OK : StatusCodeInterface::STATUS_FORBIDDEN,
+            $response->getStatusCode(),
+        );
     }
 
     /** @return iterable<string, array{stdClass, list<array{decision: bool}>}> */

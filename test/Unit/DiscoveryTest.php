@@ -20,12 +20,16 @@ use Clavia\AuthZen\Operation;
 use Clavia\AuthZen\Test\Support\ArrayCache;
 use Clavia\AuthZen\Test\Support\FakeHttpClient;
 use Clavia\AuthZen\Test\Support\NetworkFailure;
+use Fig\Http\Message\RequestMethodInterface;
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Request;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+
+use function array_values;
 
 /**
  * The decision point's metadata (AuthZEN 1.0 §9): where it is, what it must say, how long it is kept.
@@ -109,7 +113,7 @@ final class DiscoveryTest extends TestCase
         $discovery->metadata();
 
         self::assertCount(1, $this->http->requests);
-        self::assertSame('GET', $this->http->last()->getMethod());
+        self::assertSame(RequestMethodInterface::METHOD_GET, $this->http->last()->getMethod());
         self::assertSame(self::PDP . '/.well-known/authzen-configuration', (string) $this->http->last()->getUri());
         self::assertSame(self::CLAVIA['access_evaluations_endpoint'], $metadata->endpoint(Operation::Evaluations));
         self::assertSame(1000, $metadata->document['search_max_results'], 'Members not understood are kept.');
@@ -161,11 +165,13 @@ final class DiscoveryTest extends TestCase
     /** @return iterable<string, array{ResponseInterface}> */
     public static function unusableAnswers(): iterable
     {
-        yield 'not found' => [new Response(404)];
-        yield 'a failure' => [new Response(500)];
-        yield 'a redirect' => [new Response(302, ['Location' => 'https://elsewhere.example.com/'])];
-        yield 'not JSON' => [new Response(200, [], '<html></html>')];
-        yield 'a JSON array' => [new Response(200, [], '[]')];
+        yield 'not found' => [new Response(StatusCodeInterface::STATUS_NOT_FOUND)];
+        yield 'a failure' => [new Response(StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR)];
+        yield 'a redirect' => [
+            new Response(StatusCodeInterface::STATUS_FOUND, ['Location' => 'https://elsewhere.example.com/']),
+        ];
+        yield 'not JSON' => [new Response(StatusCodeInterface::STATUS_OK, [], '<html></html>')];
+        yield 'a JSON array' => [new Response(StatusCodeInterface::STATUS_OK, [], '[]')];
         yield 'no evaluation endpoint' => [FakeHttpClient::json(['policy_decision_point' => self::PDP])];
         yield 'an endpoint over HTTP' => [FakeHttpClient::json(
             ['access_evaluation_endpoint' => 'http://management.example.com/access/v1/evaluation'] + self::CLAVIA,
@@ -187,7 +193,7 @@ final class DiscoveryTest extends TestCase
 
     public function testAnUnreachableDecisionPointIsUnavailable(): void
     {
-        $this->http->willAnswer(new NetworkFailure(new Request('GET', self::PDP)));
+        $this->http->willAnswer(new NetworkFailure(new Request(RequestMethodInterface::METHOD_GET, self::PDP)));
 
         $this->expectException(DecisionPointUnavailable::class);
 

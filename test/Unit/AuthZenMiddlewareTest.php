@@ -28,6 +28,8 @@ use Clavia\AuthZen\Test\Support\FakeHttpClient;
 use Clavia\AuthZen\Test\Support\NetworkFailure;
 use Clavia\AuthZen\Test\Support\RecordingHandler;
 use Clavia\AuthZen\Test\Support\RecordingLogger;
+use Fig\Http\Message\RequestMethodInterface;
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Request;
 use Nyholm\Psr7\Response;
@@ -36,6 +38,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+
+use function json_decode;
+use function str_repeat;
+use function strlen;
+use function strtolower;
 
 /**
  * The policy enforcement point: only `true` reaches the handler; a denial is `403`, no decision `503`.
@@ -64,7 +71,7 @@ final class AuthZenMiddlewareTest extends TestCase
 
         $response = $this->process(self::request());
 
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(StatusCodeInterface::STATUS_OK, $response->getStatusCode());
         self::assertCount(1, $this->handler->handled);
         $decision = $this->handler->handled[0]->getAttribute(Decision::class);
         self::assertInstanceOf(Decision::class, $decision);
@@ -82,7 +89,7 @@ final class AuthZenMiddlewareTest extends TestCase
 
         $response = $this->process(self::request());
 
-        self::assertSame(403, $response->getStatusCode());
+        self::assertSame(StatusCodeInterface::STATUS_FORBIDDEN, $response->getStatusCode());
         self::assertSame([], $this->handler->handled);
         self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
@@ -90,7 +97,7 @@ final class AuthZenMiddlewareTest extends TestCase
             [
                 'type' => 'about:blank',
                 'title' => 'Forbidden',
-                'status' => 403,
+                'status' => StatusCodeInterface::STATUS_FORBIDDEN,
                 'detail' => 'This request is not permitted.',
             ],
             json_decode((string) $response->getBody(), true),
@@ -106,12 +113,14 @@ final class AuthZenMiddlewareTest extends TestCase
     public static function failures(): iterable
     {
         yield 'a timeout' => [
-            static fn(): NetworkFailure => new NetworkFailure(new Request('POST', 'https://pdp.example.com')),
+            static fn(): NetworkFailure => new NetworkFailure(
+                new Request(RequestMethodInterface::METHOD_POST, 'https://pdp.example.com'),
+            ),
         ];
-        yield 'a failing decision point' => [new Response(500)];
-        yield 'the decision engine unavailable' => [new Response(503)];
-        yield 'a question refused' => [new Response(400)];
-        yield 'credentials refused' => [new Response(401)];
+        yield 'a failing decision point' => [new Response(StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR)];
+        yield 'the decision engine unavailable' => [new Response(StatusCodeInterface::STATUS_SERVICE_UNAVAILABLE)];
+        yield 'a question refused' => [new Response(StatusCodeInterface::STATUS_BAD_REQUEST)];
+        yield 'credentials refused' => [new Response(StatusCodeInterface::STATUS_UNAUTHORIZED)];
         yield 'nonsense' => [FakeHttpClient::json(['decision' => 'yes'])];
     }
 
@@ -123,7 +132,7 @@ final class AuthZenMiddlewareTest extends TestCase
 
         $response = $this->process(self::request());
 
-        self::assertSame(503, $response->getStatusCode());
+        self::assertSame(StatusCodeInterface::STATUS_SERVICE_UNAVAILABLE, $response->getStatusCode());
         self::assertSame([], $this->handler->handled);
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
         self::assertSame(['error'], $this->logger->levels());
@@ -134,7 +143,7 @@ final class AuthZenMiddlewareTest extends TestCase
     {
         yield 'no authenticated subject' => [self::request()->withoutAttribute('token_claims')];
         yield 'claims without sub nor client_id' => [self::request()->withAttribute('token_claims', ['scope' => 'x'])];
-        yield 'a method no action stands for' => [self::request('PATCH')];
+        yield 'a method no action stands for' => [self::request(RequestMethodInterface::METHOD_PATCH)];
         yield 'no resource identifier' => [self::request()->withoutAttribute('id')];
     }
 
@@ -143,7 +152,7 @@ final class AuthZenMiddlewareTest extends TestCase
     {
         $response = $this->process($request);
 
-        self::assertSame(403, $response->getStatusCode());
+        self::assertSame(StatusCodeInterface::STATUS_FORBIDDEN, $response->getStatusCode());
         self::assertSame([], $this->http->requests);
         self::assertSame([], $this->handler->handled);
         self::assertSame(['notice'], $this->logger->levels());
@@ -189,7 +198,7 @@ final class AuthZenMiddlewareTest extends TestCase
 
     public function testTheSubjectMayComeFromLeaguesAttributes(): void
     {
-        $request = (new ServerRequest('GET', '/'))
+        $request = (new ServerRequest(RequestMethodInterface::METHOD_GET, '/'))
             ->withAttribute('oauth_user_id', '')
             ->withAttribute('oauth_client_id', 'job');
 
@@ -215,7 +224,14 @@ final class AuthZenMiddlewareTest extends TestCase
         );
 
         $middleware->process(
-            new ServerRequest('GET', '/1', [], null, '1.1', ['REMOTE_ADDR' => '192.0.2.1']),
+            new ServerRequest(
+                RequestMethodInterface::METHOD_GET,
+                '/1',
+                [],
+                null,
+                '1.1',
+                ['REMOTE_ADDR' => '192.0.2.1'],
+            ),
             $this->handler,
         );
 
@@ -238,7 +254,10 @@ final class AuthZenMiddlewareTest extends TestCase
             resource: new AttributeResource('todo'),
         );
 
-        self::assertSame(403, $middleware->process(self::request(), $this->handler)->getStatusCode());
+        self::assertSame(
+            StatusCodeInterface::STATUS_FORBIDDEN,
+            $middleware->process(self::request(), $this->handler)->getStatusCode(),
+        );
         self::assertSame([], $this->http->requests);
     }
 
@@ -265,17 +284,26 @@ final class AuthZenMiddlewareTest extends TestCase
 
     public function testMethodsMapToActionsWhateverTheirCase(): void
     {
-        $actions = MethodAction::map(['get' => 'viewer', 'DELETE' => 'owner']);
+        $actions = MethodAction::map(
+            [
+                strtolower(RequestMethodInterface::METHOD_GET) => 'viewer',
+                RequestMethodInterface::METHOD_DELETE => 'owner',
+            ],
+        );
 
-        self::assertSame('viewer', $actions->action(new ServerRequest('GET', '/'))->name);
-        self::assertSame('owner', $actions->action(new ServerRequest('delete', '/'))->name);
+        self::assertSame('viewer', $actions->action(new ServerRequest(RequestMethodInterface::METHOD_GET, '/'))->name);
+        self::assertSame(
+            'owner',
+            $actions->action(new ServerRequest(strtolower(RequestMethodInterface::METHOD_DELETE), '/'))->name,
+        );
         $this->expectException(Unresolvable::class);
-        $actions->action(new ServerRequest('HEAD', '/'));
+        $actions->action(new ServerRequest(RequestMethodInterface::METHOD_HEAD, '/'));
     }
 
     public function testAnIntegerRouteParameterIdentifiesAResource(): void
     {
-        $request = (new ServerRequest('GET', '/invoices/42'))->withAttribute('invoice', 42);
+        $request = (new ServerRequest(RequestMethodInterface::METHOD_GET, '/invoices/42'))
+            ->withAttribute('invoice', 42);
 
         $resource = (new AttributeResource('invoice', 'invoice'))->resource($request);
 
@@ -288,7 +316,9 @@ final class AuthZenMiddlewareTest extends TestCase
             $this->client(),
             new ProblemResponder(new Psr17Factory(), new Psr17Factory()),
             subject: TokenSubject::fromClaims(),
-            action: MethodAction::map(['GET' => 'viewer', 'PUT' => 'editor']),
+            action: MethodAction::map(
+                [RequestMethodInterface::METHOD_GET => 'viewer', RequestMethodInterface::METHOD_PUT => 'editor'],
+            ),
             resource: new AttributeResource('document'),
             logger: $this->logger,
         );
@@ -307,7 +337,7 @@ final class AuthZenMiddlewareTest extends TestCase
         );
     }
 
-    private static function request(string $method = 'GET'): ServerRequestInterface
+    private static function request(string $method = RequestMethodInterface::METHOD_GET): ServerRequestInterface
     {
         return (new ServerRequest($method, 'https://api.example.com/documents/q3-report'))
             ->withAttribute('token_claims', ['sub' => self::ADA, 'client_id' => 'reports-spa', 'scope' => 'read'])

@@ -28,6 +28,15 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
+use function bin2hex;
+use function chr;
+use function ord;
+use function preg_match;
+use function random_bytes;
+use function str_split;
+use function strlen;
+use function vsprintf;
+
 /**
  * A policy enforcement point (AuthZEN 1.0 §1): before the handler runs, the decision point is asked
  * whether the request's subject may take its action on its resource, and only `true` lets it through.

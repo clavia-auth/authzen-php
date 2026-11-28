@@ -13,6 +13,8 @@ namespace Clavia\AuthZen\Credentials;
 
 use Clavia\AuthZen\Exception\InvalidValue;
 
+use function preg_match;
+
 /**
  * Credentials that do not change: a bearer token or an API key obtained elsewhere, as the AuthZEN
  * interoperability decision points take.

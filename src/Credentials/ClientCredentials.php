@@ -17,12 +17,27 @@ use Clavia\AuthZen\Internal\Json;
 use Clavia\AuthZen\Internal\MalformedJson;
 use Clavia\AuthZen\Internal\SystemClock;
 use Clavia\AuthZen\Internal\Transport;
+use Fig\Http\Message\StatusCodeInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\SimpleCache\CacheInterface;
+
+use function base64_encode;
+use function hash;
+use function implode;
+use function is_array;
+use function is_int;
+use function is_string;
+use function parse_url;
+use function preg_match;
+use function sprintf;
+use function strcasecmp;
+use function strtolower;
+use function substr;
+use function urlencode;
 
 /**
  * An access token for the decision point, obtained with the client credentials grant (RFC 6749 §4.4)
@@ -138,7 +153,7 @@ final class ClientCredentials implements Credentials
         try {
             $response = $this->transport->postForm($this->tokenEndpoint, $parameters, $headers);
             $body = Transport::body($response);
-            if ($response->getStatusCode() !== 200) {
+            if ($response->getStatusCode() !== StatusCodeInterface::STATUS_OK) {
                 throw new TokenUnavailable(sprintf(
                     'The token endpoint refused the client with %d%s.',
                     $response->getStatusCode(),

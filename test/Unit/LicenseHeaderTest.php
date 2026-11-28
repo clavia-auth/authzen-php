@@ -16,6 +16,13 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 
+use function dirname;
+use function file_get_contents;
+use function is_string;
+use function str_starts_with;
+use function strlen;
+use function substr;
+
 /**
  * Every PHP file starts with the header in `.docheader`, then strict types.
  */

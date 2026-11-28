@@ -21,12 +21,18 @@ use Clavia\AuthZen\Test\Support\ArrayCache;
 use Clavia\AuthZen\Test\Support\FakeHttpClient;
 use Clavia\AuthZen\Test\Support\FrozenClock;
 use Clavia\AuthZen\Test\Support\NetworkFailure;
+use Fig\Http\Message\RequestMethodInterface;
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Request;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+
+use function array_values;
+use function base64_encode;
+use function parse_str;
 
 /**
  * An access token for the decision point, by the client credentials grant (RFC 6749 §4.4), kept until
@@ -61,7 +67,7 @@ final class ClientCredentialsTest extends TestCase
 
         self::assertSame('Bearer mF_9.B5f-4.1JqM', $authorization);
         $request = $this->http->last();
-        self::assertSame('POST', $request->getMethod());
+        self::assertSame(RequestMethodInterface::METHOD_POST, $request->getMethod());
         self::assertSame(self::TOKEN_ENDPOINT, (string) $request->getUri());
         self::assertSame('application/x-www-form-urlencoded', $request->getHeaderLine('Content-Type'));
         parse_str((string) $request->getBody(), $form);
@@ -171,16 +177,22 @@ final class ClientCredentialsTest extends TestCase
     public static function failures(): iterable
     {
         yield 'a refused client' => [
-            FakeHttpClient::json(['error' => 'invalid_client', 'error_description' => 'No.'], 401),
+            FakeHttpClient::json(
+                ['error' => 'invalid_client', 'error_description' => 'No.'],
+                StatusCodeInterface::STATUS_UNAUTHORIZED,
+            ),
             'refused the client with 401 (invalid_client)',
         ];
         yield 'an error code that is not one' => [
-            FakeHttpClient::json(['error' => "in\"valid"], 400),
+            FakeHttpClient::json(['error' => "in\"valid"], StatusCodeInterface::STATUS_BAD_REQUEST),
             'refused the client with 400.',
         ];
-        yield 'a server failure' => [new Response(503), 'refused the client with 503.'];
+        yield 'a server failure' => [
+            new Response(StatusCodeInterface::STATUS_SERVICE_UNAVAILABLE),
+            'refused the client with 503.',
+        ];
         yield 'no access token' => [FakeHttpClient::json(['token_type' => 'Bearer']), 'no string "access_token"'];
-        yield 'not JSON' => [new Response(200, [], 'token=abc'), 'not JSON'];
+        yield 'not JSON' => [new Response(StatusCodeInterface::STATUS_OK, [], 'token=abc'), 'not JSON'];
         yield 'a DPoP-bound token' => [
             FakeHttpClient::json(['access_token' => 'a', 'token_type' => 'DPoP', 'expires_in' => 60]),
             'not a bearer token',
@@ -194,7 +206,7 @@ final class ClientCredentialsTest extends TestCase
             'not a non-negative integer',
         ];
         yield 'an unreachable server' => [
-            new NetworkFailure(new Request('POST', self::TOKEN_ENDPOINT)),
+            new NetworkFailure(new Request(RequestMethodInterface::METHOD_POST, self::TOKEN_ENDPOINT)),
             'cannot be reached',
         ];
     }

@@ -16,6 +16,8 @@ use Clavia\AuthZen\Resource;
 use Clavia\AuthZen\Subject;
 use Countable;
 
+use function count;
+
 /**
  * One page of a search's answer (AuthZEN 1.0 §8.3): the entities found, where the page stands, and the
  * decision point's context, if any.

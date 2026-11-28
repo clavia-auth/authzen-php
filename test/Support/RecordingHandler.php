@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Clavia\AuthZen\Test\Support;
 
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -27,6 +28,6 @@ final class RecordingHandler implements RequestHandlerInterface
     {
         $this->handled[] = $request;
 
-        return new Response(200, [], 'the protected resource');
+        return new Response(StatusCodeInterface::STATUS_OK, [], 'the protected resource');
     }
 }

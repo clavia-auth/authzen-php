@@ -17,6 +17,18 @@ use Clavia\AuthZen\Internal\Json;
 use Clavia\AuthZen\Internal\MalformedJson;
 use stdClass;
 
+use function is_string;
+use function parse_url;
+use function preg_match;
+use function property_exists;
+use function rtrim;
+use function sprintf;
+use function strlen;
+use function strpbrk;
+use function strpos;
+use function strtolower;
+use function substr;
+
 /**
  * What a decision point says of itself (AuthZEN 1.0 §9.1): its identifier, the endpoints of the APIs
  * it offers, and its capabilities.

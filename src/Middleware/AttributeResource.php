@@ -14,6 +14,10 @@ namespace Clavia\AuthZen\Middleware;
 use Clavia\AuthZen\Resource;
 use Psr\Http\Message\ServerRequestInterface;
 
+use function is_int;
+use function is_string;
+use function sprintf;
+
 /**
  * A resource of a fixed type whose identifier is a request attribute, as routers leave a route's
  * parameters (Mezzio, Slim): `new AttributeResource('document', 'id')` for `/documents/{id}`.

@@ -12,10 +12,14 @@ declare(strict_types=1);
 namespace Clavia\AuthZen\Middleware;
 
 use Clavia\AuthZen\Action;
+use Fig\Http\Message\RequestMethodInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
+use function strtoupper;
+
 /**
- * The action an HTTP method stands for on a route: `['GET' => 'viewer', 'PUT' => 'editor']`.
+ * The action an HTTP method stands for on a route, by `RequestMethodInterface` constant:
+ * `[RequestMethodInterface::METHOD_GET => 'viewer', RequestMethodInterface::METHOD_PUT => 'editor']`.
  *
  * A method not in the map is refused (`403`), the decision point not asked: a route serving `HEAD` or
  * `OPTIONS` names them too.

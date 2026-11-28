@@ -16,10 +16,17 @@ use Clavia\AuthZen\Exception\InvalidValue;
 use Clavia\AuthZen\Internal\Json;
 use Clavia\AuthZen\Internal\MalformedJson;
 use Clavia\AuthZen\Internal\Transport;
+use Fig\Http\Message\RequestMethodInterface;
+use Fig\Http\Message\StatusCodeInterface;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\SimpleCache\CacheInterface;
+
+use function hash;
+use function is_string;
+use function sprintf;
+use function substr;
 
 /**
  * A decision point's metadata, fetched from its well-known URL (AuthZEN 1.0 §9.2) the first time it is
@@ -81,10 +88,10 @@ final class Discovery implements MetadataProvider
     {
         $url = Metadata::wellKnownUrl($this->policyDecisionPoint);
         try {
-            $response = $this->client->sendRequest(
-                $this->requests->createRequest('GET', $url)->withHeader('Accept', 'application/json'),
-            );
-            if ($response->getStatusCode() !== 200) {
+            $request = $this->requests->createRequest(RequestMethodInterface::METHOD_GET, $url)
+                ->withHeader('Accept', 'application/json');
+            $response = $this->client->sendRequest($request);
+            if ($response->getStatusCode() !== StatusCodeInterface::STATUS_OK) {
                 throw new DecisionPointUnavailable(sprintf(
                     'The decision point\'s metadata at %s answered %d.',
                     $url,

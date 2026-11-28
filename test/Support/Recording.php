@@ -17,11 +17,22 @@ use Clavia\AuthZen\Evaluations;
 use Clavia\AuthZen\PartialEvaluation;
 use Clavia\AuthZen\Resource;
 use Clavia\AuthZen\Subject;
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use stdClass;
+
+use function array_map;
+use function array_values;
+use function file_get_contents;
+use function is_array;
+use function is_string;
+use function json_decode;
+use function json_encode;
+use function sprintf;
+use function str_ends_with;
 
 /**
  * The AuthZEN interoperability scenario's decision file (`test/Interop/fixtures`): its requests turned
@@ -83,7 +94,7 @@ final class Recording
             }
         }
 
-        return new Response(400, [], 'Not a request of the scenario.');
+        return new Response(StatusCodeInterface::STATUS_BAD_REQUEST, [], 'Not a request of the scenario.');
     }
 
     public static function evaluation(stdClass $request): Evaluation

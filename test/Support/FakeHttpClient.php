@@ -12,11 +12,18 @@ declare(strict_types=1);
 namespace Clavia\AuthZen\Test\Support;
 
 use Closure;
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Response;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
+
+use function array_key_last;
+use function array_shift;
+use function json_decode;
+use function json_encode;
+use function sprintf;
 
 /**
  * A PSR-18 client that answers from a script and records what it was sent, so that no test reaches
@@ -44,8 +51,11 @@ final class FakeHttpClient implements ClientInterface
      * @param array<array-key, mixed>|object $body
      * @param array<string, string>          $headers
      */
-    public static function json(array|object $body, int $status = 200, array $headers = []): ResponseInterface
-    {
+    public static function json(
+        array|object $body,
+        int $status = StatusCodeInterface::STATUS_OK,
+        array $headers = [],
+    ): ResponseInterface {
         return new Response(
             $status,
             ['Content-Type' => 'application/json'] + $headers,

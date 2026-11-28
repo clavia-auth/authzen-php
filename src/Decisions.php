@@ -13,6 +13,8 @@ namespace Clavia\AuthZen;
 
 use Countable;
 
+use function count;
+
 /**
  * A decision point's answers to a batch (AuthZEN 1.0 §7.2), in the order asked.
  *

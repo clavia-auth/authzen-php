@@ -14,6 +14,10 @@ request is opened, and the maintainer reviews and merges.
   PSR-20 for the clock. No concrete HTTP client in `src/`.
 - **Nothing secret leaves**: no token, no secret and no response body in an exception message or a
   log line, and no failure detail in a response to the protected request.
+- **Statuses and methods are named**: `Fig\Http\Message\StatusCodeInterface::STATUS_FORBIDDEN`, never `403`,
+  and `RequestMethodInterface::METHOD_POST`, never `'POST'`, in `src/` and the tests alike.
+- **PHP's functions are imported** with `use function`, in a block of their own below the class imports
+  (PSR-12 §3), and called unqualified.
 - **Every PHP file starts with the header of `.docheader`** (`LicenseHeaderTest`), `declare(strict_types=1)`,
   PSR-12 at 120 columns, Psalm level 1 with no baseline. Public classes are documented, and decisions
   cite the section of the specification they follow.

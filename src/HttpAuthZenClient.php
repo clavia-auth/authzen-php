@@ -24,6 +24,7 @@ use Clavia\AuthZen\Search\PageInfo;
 use Clavia\AuthZen\Search\ResourceSearch;
 use Clavia\AuthZen\Search\SearchResults;
 use Clavia\AuthZen\Search\SubjectSearch;
+use Fig\Http\Message\StatusCodeInterface;
 use JsonException;
 use JsonSerializable;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -33,6 +34,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\SimpleCache\CacheInterface;
 use stdClass;
+
+use function count;
+use function preg_match;
+use function sprintf;
 
 /**
  * An AuthZEN 1.0 client over HTTPS (§10.1), on a PSR-18 client, for any decision point.
@@ -181,7 +186,7 @@ final readonly class HttpAuthZenClient implements AuthZenClient
         }
 
         $response = $this->send($endpoint, $body, $headers);
-        if ($response->getStatusCode() === 401 && $this->credentials->renew()) {
+        if ($response->getStatusCode() === StatusCodeInterface::STATUS_UNAUTHORIZED && $this->credentials->renew()) {
             $response = $this->send($endpoint, $body, $headers);
         }
 
@@ -191,10 +196,13 @@ final readonly class HttpAuthZenClient implements AuthZenClient
         } catch (MalformedJson $e) {
             throw new DecisionPointUnavailable(sprintf('%s: %s', $endpoint, $e->getMessage()), 0, $e);
         }
-        if ($status >= 400 && $status < 500) {
+        if (
+            $status >= StatusCodeInterface::STATUS_BAD_REQUEST
+            && $status < StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR
+        ) {
             throw RequestRejected::withStatus($status, $endpoint, $content);
         }
-        if ($status !== 200) {
+        if ($status !== StatusCodeInterface::STATUS_OK) {
             throw new DecisionPointUnavailable(sprintf('The decision point answered %s with %d.', $endpoint, $status));
         }
         if ($requestId !== null && $response->hasHeader('X-Request-ID')) {

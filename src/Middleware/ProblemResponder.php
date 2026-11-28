@@ -13,10 +13,13 @@ namespace Clavia\AuthZen\Middleware;
 
 use Clavia\AuthZen\Decision;
 use Clavia\AuthZen\Exception\AuthZenException;
+use Fig\Http\Message\StatusCodeInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
+
+use function json_encode;
 
 /**
  * Refusals as RFC 9457 problem documents, never cached (`Cache-Control: no-store`).
@@ -35,14 +38,14 @@ final readonly class ProblemResponder implements Responder
     #[\Override]
     public function forbidden(ServerRequestInterface $request, ?Decision $decision): ResponseInterface
     {
-        return $this->problem(403, 'Forbidden', 'This request is not permitted.');
+        return $this->problem(StatusCodeInterface::STATUS_FORBIDDEN, 'Forbidden', 'This request is not permitted.');
     }
 
     #[\Override]
     public function unavailable(ServerRequestInterface $request, AuthZenException $failure): ResponseInterface
     {
         return $this->problem(
-            503,
+            StatusCodeInterface::STATUS_SERVICE_UNAVAILABLE,
             'Service Unavailable',
             'Whether this request is permitted cannot be decided now.',
         );

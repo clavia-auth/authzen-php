@@ -14,6 +14,10 @@ namespace Clavia\AuthZen\Test\Support;
 use Psr\Log\AbstractLogger;
 use Stringable;
 
+use function array_column;
+use function get_debug_type;
+use function is_string;
+
 /** A PSR-3 logger that keeps what it is told. */
 final class RecordingLogger extends AbstractLogger
 {

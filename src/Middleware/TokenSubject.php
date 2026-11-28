@@ -15,6 +15,11 @@ use ArrayAccess;
 use Clavia\AuthZen\Subject;
 use Psr\Http\Message\ServerRequestInterface;
 
+use function get_object_vars;
+use function is_array;
+use function is_object;
+use function is_string;
+
 /**
  * The subject of a request authenticated with an OAuth 2.0 access token, which the API's own
  * authentication validated and left in a request attribute: the person (`user`, the token's `sub`), or,

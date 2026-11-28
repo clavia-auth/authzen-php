@@ -14,6 +14,18 @@ namespace Clavia\AuthZen\Internal;
 use JsonException;
 use stdClass;
 
+use function array_is_list;
+use function array_map;
+use function get_object_vars;
+use function is_array;
+use function is_bool;
+use function is_int;
+use function is_string;
+use function json_decode;
+use function json_encode;
+use function property_exists;
+use function sprintf;
+
 /**
  * JSON in and out, read strictly: a member of the wrong type is a malformed answer, never coerced.
  * Members a reader does not ask for are ignored, as AuthZEN 1.0 §10.1.1 and RFC 6749 §5.1 require.

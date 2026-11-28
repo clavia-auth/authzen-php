@@ -32,12 +32,19 @@ use Clavia\AuthZen\Search\SubjectSearch;
 use Clavia\AuthZen\Subject;
 use Clavia\AuthZen\Test\Support\FakeHttpClient;
 use Clavia\AuthZen\Test\Support\NetworkFailure;
+use Fig\Http\Message\RequestMethodInterface;
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Request;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+
+use function array_map;
+use function count;
+use function in_array;
+use function json_decode;
 
 /**
  * The HTTPS binding (AuthZEN 1.0 §10.1) as a policy enforcement point uses it: what is sent, and which
@@ -63,7 +70,7 @@ final class HttpAuthZenClientTest extends TestCase
 
         self::assertTrue($decision->isPermitted());
         $request = $this->http->last();
-        self::assertSame('POST', $request->getMethod());
+        self::assertSame(RequestMethodInterface::METHOD_POST, $request->getMethod());
         self::assertSame(self::PDP . '/access/v1/evaluation', (string) $request->getUri());
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
         self::assertSame('Bearer mF_9.B5f-4.1JqM', $request->getHeaderLine('Authorization'));
@@ -109,7 +116,10 @@ final class HttpAuthZenClientTest extends TestCase
                 return true;
             }
         };
-        $this->http->willAnswer(new Response(401), FakeHttpClient::json(['decision' => true]));
+        $this->http->willAnswer(
+            new Response(StatusCodeInterface::STATUS_UNAUTHORIZED),
+            FakeHttpClient::json(['decision' => true]),
+        );
 
         self::assertTrue($this->client($credentials)->evaluate(self::question())->isPermitted());
         self::assertSame(1, $credentials->renewals);
@@ -118,7 +128,10 @@ final class HttpAuthZenClientTest extends TestCase
 
     public function testCredentialsRefusedTwiceAreARejection(): void
     {
-        $this->http->willAnswer(new Response(401), new Response(401, [], 'Unauthorized'));
+        $this->http->willAnswer(
+            new Response(StatusCodeInterface::STATUS_UNAUTHORIZED),
+            new Response(StatusCodeInterface::STATUS_UNAUTHORIZED, [], 'Unauthorized'),
+        );
         $credentials = new class implements Credentials {
             #[\Override]
             public function authorization(): string
@@ -137,7 +150,7 @@ final class HttpAuthZenClientTest extends TestCase
             $this->client($credentials)->evaluate(self::question());
             self::fail('A refusal was taken for an answer.');
         } catch (RequestRejected $e) {
-            self::assertSame(401, $e->status());
+            self::assertSame(StatusCodeInterface::STATUS_UNAUTHORIZED, $e->status());
             self::assertSame('Unauthorized', $e->detail());
             self::assertStringNotContainsString('Unauthorized', $e->getMessage(), 'The body is kept apart.');
         }
@@ -146,7 +159,7 @@ final class HttpAuthZenClientTest extends TestCase
 
     public function testCredentialsThatCannotBeRenewedAreNotTriedAgain(): void
     {
-        $this->http->willAnswer(new Response(401));
+        $this->http->willAnswer(new Response(StatusCodeInterface::STATUS_UNAUTHORIZED));
 
         $this->expectException(RequestRejected::class);
 
@@ -160,9 +173,9 @@ final class HttpAuthZenClientTest extends TestCase
     /** @return iterable<string, array{int}> */
     public static function refusals(): iterable
     {
-        yield 'a question that cannot be asked' => [400];
-        yield 'a caller it does not serve' => [403];
-        yield 'not JSON' => [415];
+        yield 'a question that cannot be asked' => [StatusCodeInterface::STATUS_BAD_REQUEST];
+        yield 'a caller it does not serve' => [StatusCodeInterface::STATUS_FORBIDDEN];
+        yield 'not JSON' => [StatusCodeInterface::STATUS_UNSUPPORTED_MEDIA_TYPE];
     }
 
     #[DataProvider('refusals')]
@@ -181,12 +194,16 @@ final class HttpAuthZenClientTest extends TestCase
     /** @return iterable<string, array{ResponseInterface|\Closure(): NetworkFailure}> */
     public static function nonAnswers(): iterable
     {
-        yield 'a failure' => [new Response(500, [], '{"decision": true}')];
-        yield 'unavailable' => [new Response(503)];
-        yield 'a redirect' => [new Response(307, ['Location' => 'https://evil.example.com/'])];
-        yield 'a success that is not 200' => [new Response(204)];
-        yield 'not JSON' => [new Response(200, [], '<html>yes</html>')];
-        yield 'a JSON array' => [new Response(200, [], '[true]')];
+        yield 'a failure' => [
+            new Response(StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR, [], '{"decision": true}'),
+        ];
+        yield 'unavailable' => [new Response(StatusCodeInterface::STATUS_SERVICE_UNAVAILABLE)];
+        yield 'a redirect' => [
+            new Response(StatusCodeInterface::STATUS_TEMPORARY_REDIRECT, ['Location' => 'https://evil.example.com/']),
+        ];
+        yield 'a success that is not 200' => [new Response(StatusCodeInterface::STATUS_NO_CONTENT)];
+        yield 'not JSON' => [new Response(StatusCodeInterface::STATUS_OK, [], '<html>yes</html>')];
+        yield 'a JSON array' => [new Response(StatusCodeInterface::STATUS_OK, [], '[true]')];
         yield 'no decision' => [FakeHttpClient::json(['context' => []])];
         yield 'a decision that is a string' => [FakeHttpClient::json(['decision' => 'true'])];
         yield 'a decision that is a number' => [FakeHttpClient::json(['decision' => 1])];
@@ -194,7 +211,11 @@ final class HttpAuthZenClientTest extends TestCase
         yield 'an answer to another request' => [
             FakeHttpClient::json(['decision' => true], headers: ['X-Request-ID' => 'other']),
         ];
-        yield 'a timeout' => [static fn(): NetworkFailure => new NetworkFailure(new Request('POST', self::PDP))];
+        yield 'a timeout' => [
+            static fn(): NetworkFailure => new NetworkFailure(
+                new Request(RequestMethodInterface::METHOD_POST, self::PDP),
+            ),
+        ];
     }
 
     /** @param ResponseInterface|\Closure(): NetworkFailure $answer */
@@ -255,7 +276,12 @@ final class HttpAuthZenClientTest extends TestCase
     {
         $this->http->willAnswer(FakeHttpClient::json(['evaluations' => [
             ['decision' => true],
-            ['decision' => false, 'context' => ['error' => ['status' => 404, 'message' => 'Resource not found']]],
+            [
+                'decision' => false,
+                'context' => [
+                    'error' => ['status' => StatusCodeInterface::STATUS_NOT_FOUND, 'message' => 'Resource not found'],
+                ],
+            ],
             ['decision' => true],
         ]]));
         $batch = Evaluations::sharing(
@@ -274,7 +300,7 @@ final class HttpAuthZenClientTest extends TestCase
         self::assertCount(3, $decisions);
         self::assertTrue($decisions->at(0)?->isPermitted());
         self::assertSame(
-            ['error' => ['status' => 404, 'message' => 'Resource not found']],
+            ['error' => ['status' => StatusCodeInterface::STATUS_NOT_FOUND, 'message' => 'Resource not found']],
             $decisions->at(1)?->context,
         );
         self::assertFalse($decisions->allPermitted());

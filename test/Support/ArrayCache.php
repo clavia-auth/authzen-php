@@ -16,6 +16,8 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Psr\SimpleCache\CacheInterface;
 
+use function array_keys;
+
 /**
  * A PSR-16 cache in memory, its lifetimes read on the clock it is given, recording the lifetimes it is
  * asked to keep values for.
