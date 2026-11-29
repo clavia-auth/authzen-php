@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<ruleset name="clavia/authzen">
+<ruleset name="clavia-auth/authzen">
     <description>PSR-12, with lines kept to 120 characters.</description>
 
     <arg value="p"/>

@@ -1,5 +1,5 @@
 {
-    "name": "clavia/authzen",
+    "name": "clavia-auth/authzen",
     "description": "An OpenID AuthZEN 1.0 client on PSR-18 and a PSR-15 middleware that enforces its decisions",
     "type": "library",
     "license": "BSD-3-Clause",

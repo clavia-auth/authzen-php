@@ -5,6 +5,19 @@ All notable changes to this package are recorded here. It follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-29
+
+### Changed
+
+- The package is now published as `clavia-auth/authzen`, under the vendor every Clavia package uses.
+  `clavia/authzen` is abandoned in its favour. The code is the same and so is its namespace,
+  `Clavia\AuthZen`: replace the requirement and nothing else changes.
+
+  ```bash
+  composer remove clavia/authzen
+  composer require clavia-auth/authzen
+  ```
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
@@ -23,5 +36,6 @@ All notable changes to this package are recorded here. It follows
 - Tests against the AuthZEN working group's recorded Todo interoperability scenario, against Clavia,
   and against a live interoperability decision point.
 
-[Unreleased]: https://github.com/clavia-auth/authzen-php/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/authzen-php/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/clavia-auth/authzen-php/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/clavia-auth/authzen-php/releases/tag/v0.1.0
