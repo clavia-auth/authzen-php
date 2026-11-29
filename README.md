@@ -1,4 +1,4 @@
-# clavia/authzen
+# clavia-auth/authzen
 
 An [OpenID AuthZEN 1.0](https://openid.net/specs/authorization-api-1_0.html) client on PSR-18, and a
 PSR-15 middleware that enforces its decisions. Your API asks a policy decision point, at request time,
@@ -17,8 +17,11 @@ own access token.
 ## Install
 
 ```bash
-composer require clavia/authzen
+composer require clavia-auth/authzen
 ```
+
+Until 0.1.0 the package was `clavia/authzen`, now abandoned: require `clavia-auth/authzen` instead (the
+namespace is the same).
 
 PHP 8.3 or later. Bring a PSR-18 client and PSR-17 factories (Guzzle has both), and a PSR-16 cache
 for the token and the metadata.
