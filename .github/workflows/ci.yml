@@ -25,13 +25,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Documentation alone (*.md) is read by no check: the steps below are skipped, and the job still reports
+      # success under its own name, as the ruleset's required checks need.
+      - id: changes
+        uses: ./.github/actions/documentation-only
+
       - uses: shivammathur/setup-php@v2
+        if: steps.changes.outputs.code == 'true'
         with:
           php-version: ${{ matrix.php }}
           coverage: none
           tools: composer:v2
 
       - name: Install the dependencies
+        if: steps.changes.outputs.code == 'true'
         run: |
           if [ "${{ matrix.dependencies }}" = lowest ]; then
             composer update --prefer-lowest --prefer-stable --no-interaction --no-progress
@@ -40,14 +47,15 @@ jobs:
           fi
 
       - name: Validate composer.json
+        if: steps.changes.outputs.code == 'true'
         run: composer validate --strict
 
       # The integration suite skips itself: it needs a Clavia, or a live interoperability decision point.
       - name: Coding standard, static analysis, tests
-        if: matrix.dependencies == 'highest'
+        if: steps.changes.outputs.code == 'true' && matrix.dependencies == 'highest'
         run: composer check
 
       # The lowest versions this package accepts, its tests only: the tools' own lowest versions are not its concern.
       - name: Tests
-        if: matrix.dependencies == 'lowest'
+        if: steps.changes.outputs.code == 'true' && matrix.dependencies == 'lowest'
         run: composer test
