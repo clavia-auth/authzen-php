@@ -212,3 +212,4 @@ tokens) · RFC 9457 (problem details) · PSR-7, PSR-15, PSR-16, PSR-17, PSR-18, 
 ## License
 
 BSD-3-Clause. See [LICENSE](LICENSE).
+
