@@ -1,7 +1,8 @@
 # Contributing
 
 Work goes through issues and pull requests: a branch per issue, `composer check` green before a pull
-request is opened, and the maintainer reviews and merges.
+request is opened, and Claude merges it once every required check is green, unless the maintainer
+asked to review it first; never with `--admin`, and a release tag waits for their go.
 
 ## The rules a change keeps
 
